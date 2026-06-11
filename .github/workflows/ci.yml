@@ -1,0 +1,46 @@
+name: BashCoder CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install dependencies
+        run: |
+          pip install -r requirements.txt
+          pip install -e .
+      - name: Run tests
+        run: pytest tests/ -v --cov=src
+      - name: Lint
+        run: ruff check src/ tests/
+      - name: Type check
+        run: mypy src/ --ignore-missing-imports
+
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build Docker image
+        run: docker build -f deploy/Dockerfile --target inference -t bashcoder:latest ..
+
+  train:
+    runs-on: ubuntu-latest
+    if: github.ref == 'refs/heads/main' && contains(github.event.head_commit.message, '[train]')
+    steps:
+      - uses: actions/checkout@v4
+      - name: Run small training test
+        run: |
+          pip install -r requirements.txt
+          python scripts/download_datasets.py --source the-stack-v2 --max-samples 1000
+          python scripts/deduplicate.py --input data/raw --output data/dedupped
+          python scripts/tokenize.py --input data/dedupped --output data/tokenized
+          python scripts/train.py --config configs/train_1b.yaml

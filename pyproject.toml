@@ -1,0 +1,55 @@
+[build-system]
+requires = ["setuptools>=61.0", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "bashcoder"
+version = "0.1.0"
+description = "Code LLM Training Pipeline"
+readme = "README.md"
+requires-python = ">=3.10"
+dependencies = [
+    "torch>=2.3.0",
+    "transformers>=4.40.0",
+    "accelerate>=0.30.0",
+    "deepspeed>=0.14.0",
+    "peft>=0.11.0",
+    "trl>=0.9.0",
+    "datasets>=2.19.0",
+    "huggingface-hub>=0.22.0",
+    "tokenizers>=0.19.0",
+    "datasketch>=1.6.0",
+    "xxhash>=3.4.0",
+    "tree-sitter>=0.22.0",
+    "tree-sitter-languages>=1.10.0",
+    "pygments>=2.17.0",
+    "fastapi>=0.110.0",
+    "uvicorn>=0.29.0",
+    "pydantic>=2.7.0",
+    "pyyaml>=6.0.1",
+    "tqdm>=4.66.0",
+    "rich>=13.7.0",
+    "wandb>=0.17.0",
+    "tensorboard>=2.16.0",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8.2.0",
+    "pytest-cov>=5.0.0",
+    "ruff>=0.4.0",
+    "black>=24.0.0",
+    "mypy>=1.10.0",
+]
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+python_files = ["test_*.py"]
+python_functions = ["test_*"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py310"

@@ -1,0 +1,50 @@
+# Data
+data/raw/
+data/processed/
+data/dedupped/
+data/tokenized/
+
+# Models
+models/checkpoints/
+models/final/
+models/base/*.bin
+models/base/*.safetensors
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.pytest_cache/
+.coverage
+htmlcov/
+.tox/
+.venv/
+venv/
+env/
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# Logs
+*.log
+wandb/
+tensorboard/
+*.wandb
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Secrets
+*.key
+*.pem
+.env
+.env.local
+
+# Large files
+*.arrow
+*.parquet

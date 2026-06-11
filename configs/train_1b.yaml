@@ -1,0 +1,45 @@
+# BashCoder 1B Training Config
+model:
+  name: "deepseek-ai/deepseek-coder-1.3b-base"
+  tokenizer: "deepseek-ai/deepseek-coder-1.3b-base"
+  max_seq_length: 4096
+  torch_dtype: "bfloat16"
+  use_flash_attention: true
+  gradient_checkpointing: true
+
+data:
+  train_path: "data/tokenized/train"
+  val_path: "data/tokenized/val"
+  num_workers: 8
+  prefetch_factor: 4
+
+training:
+  output_dir: "models/checkpoints/bashcoder-1b"
+  num_train_epochs: 3
+  per_device_train_batch_size: 4
+  per_device_eval_batch_size: 4
+  gradient_accumulation_steps: 8
+  learning_rate: 2e-5
+  weight_decay: 0.01
+  warmup_ratio: 0.03
+  lr_scheduler_type: "cosine"
+  logging_steps: 50
+  eval_steps: 500
+  save_steps: 1000
+  save_total_limit: 3
+  bf16: true
+  tf32: true
+  dataloader_pin_memory: true
+  ddp_find_unused_parameters: false
+  report_to: "wandb"
+  run_name: "bashcoder-1b"
+
+deepspeed:
+  config: "configs/ds_zero3.yaml"
+
+peft:
+  use_lora: true
+  lora_r: 64
+  lora_alpha: 128
+  lora_dropout: 0.05
+  target_modules: ["q_proj", "k_proj", "v_proj", "o_proj", "gate_proj", "up_proj", "down_proj"]

@@ -1,0 +1,81 @@
+version: '3.8'
+
+services:
+  # Training with 8 GPUs (adjust based on hardware)
+  trainer:
+    build:
+      context: ..
+      dockerfile: deploy/Dockerfile
+      target: training
+    runtime: nvidia
+    environment:
+      - NVIDIA_VISIBLE_DEVICES=all
+      - PYTORCH_CUDA_ALLOC_CONF=max_split_size_mb:128
+      - WANDB_API_KEY=${WANDB_API_KEY}
+      - HF_TOKEN=${HF_TOKEN}
+    volumes:
+      - ../data:/app/data
+      - ../models:/app/models
+      - ../configs:/app/configs
+      - ../src:/app/src
+      - ../scripts:/app/scripts
+      - hf_cache:/cache/huggingface
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: 8
+              capabilities: [gpu]
+    command: >
+      bash -c "deepspeed --num_gpus=8 --num_nodes=1
+      src/training/train.py --config configs/train_1b.yaml --deepspeed configs/ds_zero3.yaml"
+
+  # API Server (single GPU)
+  api:
+    build:
+      context: ..
+      dockerfile: deploy/Dockerfile
+      target: inference
+    runtime: nvidia
+    environment:
+      - NVIDIA_VISIBLE_DEVICES=0
+      - BASHCODER_MODEL=/app/models/final/bashcoder-1b
+      - BASHCODER_BASE_MODEL=deepseek-ai/deepseek-coder-1.3b-base
+      - PORT=8000
+    ports:
+      - "8000:8000"
+    volumes:
+      - ../models:/app/models
+      - hf_cache:/cache/huggingface
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: 1
+              capabilities: [gpu]
+    depends_on:
+      - trainer
+
+  # Data processing (CPU only)
+  data-processor:
+    build:
+      context: ..
+      dockerfile: deploy/Dockerfile
+      target: training
+    environment:
+      - HF_TOKEN=${HF_TOKEN}
+    volumes:
+      - ../data:/app/data
+      - ../scripts:/app/scripts
+      - ../src:/app/src
+    command: >
+      bash -c "
+      python scripts/download_datasets.py --source all --output data/raw &&
+      python src/data_pipeline/deduplicate.py --input data/raw --output data/dedupped &&
+      python src/data_pipeline/tokenize.py --input data/dedupped --output data/tokenized
+      "
+
+volumes:
+  hf_cache:
